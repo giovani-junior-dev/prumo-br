@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Enviar uma ideia ou melhoria
+    url: https://prumo.script7.com.br/#sugestao
+    about: Toda sugestão passa pela avaliação da Script7 antes de entrar no Prumo.
+  - name: Reportar uma falha de segurança
+    url: https://github.com/giovani-junior-dev/prumo-br/security/advisories/new
+    about: Em privado, sem abrir issue pública.

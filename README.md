@@ -289,7 +289,9 @@ tests/                    testes Vitest
 
 ## Contribuir
 
-Veja [CONTRIBUTING.md](CONTRIBUTING.md) para o fluxo de branches, padrão de commits, TDD e comandos de validação antes de abrir um PR.
+Neste momento o Prumo não recebe pull requests nem issues de fora da equipe. Ideias, melhorias e relatos de problema vão pela página de sugestões, <https://prumo.script7.com.br/#sugestao>, e passam pela avaliação da Script7 antes de entrar no projeto.
+
+Quando as contribuições abrirem, cada pull request exige o aceite do [Termo de Cessão de Contribuição (CLA)](CLA.md) e a aprovação do mantenedor. Detalhes em [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Segurança
 

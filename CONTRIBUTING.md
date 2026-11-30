@@ -1,6 +1,23 @@
 # Como contribuir com o Prumo
 
-Obrigado pelo interesse em contribuir! Antes de abrir um pull request, siga as orientações abaixo.
+Obrigado pelo interesse. O Prumo é mantido pela **Script7**, e toda mudança passa pela avaliação dela antes de entrar no projeto.
+
+## Situação atual: contribuições de código fechadas
+
+Neste momento o repositório **não recebe pull requests nem issues** de fora da equipe. O código é aberto para você usar, estudar e modificar sob a AGPL-3.0, mas as mudanças no projeto principal são feitas pela Script7.
+
+**Quer sugerir algo?** Envie sua ideia, melhoria ou relato de problema pela página de sugestões: <https://prumo.script7.com.br/#sugestao>. A Script7 avalia cada envio; o que for aprovado entra no planejamento do Prumo.
+
+**Falha de segurança?** Siga a [política de segurança](SECURITY.md), em privado.
+
+## Quando as contribuições abrirem
+
+As regras abaixo valem quando a Script7 reabrir os pull requests:
+
+1. **Combine antes.** Mande a proposta pela página de sugestões e espere o aceite antes de escrever código.
+2. **Aceite o CLA.** No primeiro pull request, o robô pede o aceite do [Termo de Cessão de Contribuição](CLA.md). Sem o aceite, o pull request não é avaliado.
+3. **Aprovação do mantenedor.** A branch `main` é protegida: nada entra sem revisão e aprovação da Script7.
+4. Siga o fluxo de branches, commits, TDD e validação abaixo.
 
 ## Fluxo de branches
 
