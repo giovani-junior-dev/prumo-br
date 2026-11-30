@@ -1,0 +1,1444 @@
+// Sistema financeiro interno.
+// Valores monetários em centavos (Int). Percentuais em Float.
+// Campos de status/tipo são String validados com Zod, para manter o schema
+// compatível com SQLite (desenvolvimento) e PostgreSQL (produção).
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           String         @id @default(cuid())
+  name         String
+  email        String         @unique
+  passwordHash String
+  role         String         @default("LEITURA") // ADMIN | FINANCEIRO | LEITURA
+  active       Boolean        @default(true)
+  canClaimExpenses Boolean    @default(true) // spec 03: pode lançar despesas
+  createdAt    DateTime       @default(now())
+  expenses     ExpenseClaim[]
+  timeEntries  TimeEntry[]
+  favorites    ReportFavorite[]
+  tasks        Task[]
+  projectMemberships ProjectMember[]
+  timer        Timer?
+  costRate     Int? // custo por hora em centavos; só ADMIN vê e edita
+  sessionVersion Int @default(0) // spec 14 (R3): sobe ao trocar senha, papel ou desativar; derruba as sessões
+}
+
+model Company {
+  id              String  @id @default("empresa")
+  name            String
+  legalName       String
+  cnpj            String
+  email           String
+  phone           String
+  address         String
+  city            String
+  state           String
+  zip             String
+  baseCurrency    String  @default("BRL")
+  fiscalYearStart Int     @default(1)
+  // Modelo de fatura
+  invoiceColor    String  @default("#0f766e")
+  invoiceTerms    Int     @default(15)
+  invoiceFooter   String  @default("")
+  paymentInfo     String  @default("")
+  showTaxColumn   Boolean @default(true)
+  defaultTaxMode  String  @default("EXCLUSIVE")
+  timerRounding   Int     @default(1) // cronômetro arredonda para cima em 1, 6 ou 15 minutos
+  lockDate        DateTime? // spec 02: bloqueio para todos, menos ADMIN
+  hardLockDate    DateTime? // spec 02: bloqueio para todos
+  emailFrom       String  @default("") // spec 02: remetente (vazio = e-mail da empresa)
+  emailReplyTo    String  @default("") // spec 02: responder para
+  emailSignature  String  @default("") // spec 02: assinatura dos e-mails
+  pixKey          String  @default("") // spec 05: chave Pix do recebedor (Pagamentos online)
+  pixKeyType      String  @default("") // spec 05: CPF | CNPJ | EMAIL | TELEFONE | ALEATORIA (validarChavePix, spec 04)
+  pixName         String  @default("") // spec 05: nome do recebedor no Pix (até 25)
+  pixCity         String  @default("") // spec 05: cidade do recebedor no Pix (até 15)
+  pixEnabled      Boolean @default(false) // spec 05: QR Pix no PDF e no link público
+  timezone        String  @default("America/Sao_Paulo") // spec 03: fuso de "hoje"
+  mileageRate     Int     @default(70) // spec 03: centavos por km nas despesas de quilometragem
+  reportBasis     String  @default("ACCRUAL") // spec 03: regime dos relatórios: ACCRUAL | CASH
+  assetStartDate  DateTime? // spec 09: a partir desta data o sistema deprecia os ativos
+  pisCofinsRegime String  @default("NAO_CUMULATIVO") // spec 13 (S3): NAO_CUMULATIVO | CUMULATIVO (crédito de PIS/COFINS)
+  ipiRecuperavel  Boolean @default(false) // spec 13 (S9): empresa industrial: o IPI das NF-e de compra vira crédito
+  demo            Boolean @default(false) // spec instalacao: verdadeiro só na base de demonstração
+  reformaAtiva        Boolean @default(false) // fiscal-reforma: cálculo ligado
+  reformaRegime       String  @default("REGULAR") // fiscal-reforma: REGULAR | SIMPLES
+  reformaContabilizar Boolean @default(false) // fiscal-reforma: lança CBS/IBS na aprovação
+  municipioIbge       String  @default("") // fiscal-reforma: 7 dígitos
+  calculadoraUrl      String  @default("") // fiscal-reforma: ex.: http://localhost:8080/api (o env vale mais)
+  calculadoraSnUrl    String  @default("") // fiscal-reforma: ex.: http://localhost:8082/api (o env vale mais)
+}
+
+model Instalacao {
+  id         String    @id @default("unica")
+  codigoHash String
+  criadoEm   DateTime  @default(now())
+  usadoEm    DateTime?
+}
+
+model Currency {
+  code    String  @id
+  name    String
+  symbol  String
+  rate    Float   @default(1) // quantos BRL vale 1 unidade
+  enabled Boolean @default(true)
+}
+
+model Sequence {
+  type   String @id // INVOICE | CREDIT_NOTE | QUOTE | PURCHASE_ORDER | BILL | JOURNAL | EXPENSE
+  prefix String
+  next   Int    @default(1)
+}
+
+model TaxRate {
+  id         String         @id @default(cuid())
+  name       String
+  kind       String         @default("SALES") // SALES | PURCHASES | EXEMPT
+  archived   Boolean        @default(false)
+  components TaxComponent[]
+  accounts   Account[]
+  lines      DocumentLine[]
+  items      Item[]
+  systemKey  String? // spec 13: alíquota técnica do crédito da NF-e (CREDITO_NFE_ICMS | _PIS | _COFINS)
+}
+
+model TaxComponent {
+  id        String  @id @default(cuid())
+  taxRateId String
+  name      String
+  rate      Float // percentual, ex.: 5 = 5%
+  taxRate   TaxRate @relation(fields: [taxRateId], references: [id], onDelete: Cascade)
+}
+
+model Account {
+  id           String        @id @default(cuid())
+  code         String        @unique
+  name         String
+  type         String // BANK | CURRENT_ASSET | FIXED_ASSET | CURRENT_LIABILITY | LONG_TERM_LIABILITY | EQUITY | REVENUE | OTHER_INCOME | DIRECT_COST | EXPENSE
+  description  String        @default("")
+  systemKey    String?       @unique // AR | AP | TAX_PAYABLE | TAX_RECOVERABLE | RETAINED | EXPENSE_CLAIMS | INVENTORY
+  taxRateId    String?
+  archived     Boolean       @default(false)
+  watchlist    Boolean       @default(false)
+  locked       Boolean       @default(false)
+  showInExpenses Boolean     @default(false) // specs 03 e 08: aparece na nova despesa e no plano de contas
+  taxRate      TaxRate?      @relation(fields: [taxRateId], references: [id])
+  bankAccount  BankAccount?
+  journalLines JournalLine[]
+}
+
+model BankAccount {
+  id             String          @id @default(cuid())
+  accountId      String          @unique
+  bankName       String
+  agency         String
+  number         String
+  openingBalance Int             @default(0) // saldo de abertura do extrato
+  account        Account         @relation(fields: [accountId], references: [id])
+  statementLines StatementLine[]
+  payments       Payment[]
+  bankCode        String          @default("") // spec 07: código COMPE do banco (remessa CNAB)
+  cnabAgreement   String          @default("") // spec 07: convênio da remessa de pagamentos
+  cnabCompanyCode String          @default("") // spec 07: código da empresa no banco (remessa)
+  pixKey          String          @default("") // spec 07: chave Pix da conta
+  batches         BatchPayment[] // spec 07: pagamentos em lote
+}
+
+model Contact {
+  id              String         @id @default(cuid())
+  name            String
+  isCustomer      Boolean        @default(false)
+  isSupplier      Boolean        @default(false)
+  archived        Boolean        @default(false)
+  group           String?
+  document        String         @default("") // CPF/CNPJ (cifrado)
+  documentHash    String         @default("") // índice cego do CPF/CNPJ (busca exata)
+  email           String         @default("")
+  receivesEmail   Boolean        @default(true) // envio de documentos e avisos por e-mail
+  remindersOff    Boolean        @default(false) // spec 05: não recebe lembretes automáticos de cobrança
+  phone           String         @default("")
+  mobile          String         @default("")
+  fax             String         @default("")
+  website         String         @default("")
+  personFirstName String         @default("")
+  personLastName  String         @default("")
+  billingAttn     String         @default("")
+  billingStreet   String         @default("")
+  billingCity     String         @default("")
+  billingState    String         @default("")
+  billingZip      String         @default("")
+  deliveryAttn    String         @default("")
+  deliveryStreet  String         @default("")
+  deliveryCity    String         @default("")
+  deliveryState   String         @default("")
+  deliveryZip     String         @default("")
+  paymentTerms    Int?
+  creditLimit     Int?
+  notes           String         @default("")
+  createdAt       DateTime       @default(now())
+  documents       Document[]
+  projects        Project[]
+  journalLines    JournalLine[]
+  noteEntries     Note[]
+  groupId         String? // spec 04: grupo do contato (o texto `group` é legado, migrado por scripts/migrar-grupos.ts)
+  contactGroup    ContactGroup? @relation(fields: [groupId], references: [id], onDelete: SetNull)
+  bankCode              String    @default("") // spec 04: código COMPE do banco (3 dígitos)
+  bankAgency            String    @default("") // spec 04: agência, com dígito se houver
+  bankAccount           String    @default("") // spec 04: conta, com dígito
+  bankAccountType       String    @default("") // spec 04: CC (corrente) | CP (poupança) | vazio
+  pixKeyType            String    @default("") // spec 04: CPF | CNPJ | EMAIL | TELEFONE | ALEATORIA | vazio
+  pixKey                String    @default("") // spec 04: chave normalizada (src/lib/contabil/contatos.ts)
+  directDebitAuthorized Boolean   @default(false) // spec 04: autorizou débito automático
+  directDebitDate       DateTime? // spec 04: data da autorização do débito automático
+  municipioIbge         String    @default("") // fiscal-reforma: 7 dígitos
+
+  @@index([documentHash])
+}
+
+model Item {
+  id                String         @id @default(cuid())
+  code              String         @unique
+  name              String
+  description       String         @default("")
+  costPrice         Int?
+  salePrice         Int?
+  tracked           Boolean        @default(false)
+  quantityOnHand    Float          @default(0)
+  salesAccountId    String?
+  purchaseAccountId String?
+  taxRateId         String?
+  active            Boolean        @default(true)
+  taxRate           TaxRate?       @relation(fields: [taxRateId], references: [id])
+  lines             DocumentLine[]
+  categoryId        String? // spec 06: categoria do produto
+  category          ItemCategory?  @relation(fields: [categoryId], references: [id], onDelete: SetNull) // spec 06
+  movements         StockMovement[] // spec 06
+  adjustmentLines   StockAdjustmentLine[] // spec 06
+  ncm        String @default("") // fiscal-reforma: 8 dígitos
+  nbs        String @default("") // fiscal-reforma: 9 dígitos
+  cstIbsCbs  String @default("") // fiscal-reforma: 3 dígitos
+  cClassTrib String @default("") // fiscal-reforma: 6 dígitos
+  cAtivSN    String @default("") // fiscal-reforma: atividade do Simples (2 caracteres)
+}
+
+// Documento comercial: fatura, nota de crédito, orçamento, pedido de compra, conta a pagar.
+model Document {
+  id           String         @id @default(cuid())
+  type         String // INVOICE | CREDIT_NOTE | QUOTE | PURCHASE_ORDER | BILL
+  number       String
+  reference    String         @default("")
+  contactId    String
+  issueDate    DateTime
+  dueDate      DateTime? // vencimento, validade (orçamento) ou entrega (pedido)
+  status       String // ver src/lib/status.ts
+  taxMode      String         @default("EXCLUSIVE") // EXCLUSIVE | INCLUSIVE | NONE
+  currency     String         @default("BRL")
+  exchangeRate Float          @default(1) // spec 03: reais por 1 unidade da moeda, gravada na aprovação
+  subtotal     Int            @default(0)
+  taxTotal     Int            @default(0)
+  total        Int            @default(0)
+  amountPaid   Int            @default(0)
+  amountDue    Int            @default(0)
+  sentAt       DateTime?
+  approvedAt   DateTime?
+  recurring    Boolean        @default(false)
+  frequency    String? // MENSAL | TRIMESTRAL | ANUAL
+  sourceId     String? // orçamento/pedido de origem
+  projectId    String?
+  title        String         @default("")
+  terms        String         @default("")
+  createdAt    DateTime       @default(now())
+  updatedAt    DateTime       @updatedAt
+  nextRunDate     DateTime? // spec 05: próxima emissão da recorrência (null = encerrada)
+  endDate         DateTime? // spec 05: última data em que a recorrência gera (inclusive)
+  recurringAction String    @default("DRAFT") // spec 05: DRAFT | APPROVE | APPROVE_SEND
+  recurringPaused Boolean   @default(false) // spec 05: recorrência pausada
+  dueDays         Int? // spec 05: dias até o vencimento nas geradas (null = prazo do contato ou da empresa)
+  generatedFromId String? // spec 05: documento recorrente que gerou este
+  themeId         String? // spec 05: tema do PDF e da página pública (null = tema padrão)
+  depositForId    String? // spec 05: esta fatura é o sinal deste orçamento ou fatura
+  plannedPaymentDate DateTime? // spec 07: data planejada de pagamento (conta a pagar) [X08]
+  nfeKey          String? // spec 07: chave de acesso da NF-e que gerou a conta a pagar [X11]
+  contact      Contact        @relation(fields: [contactId], references: [id])
+  project      Project?       @relation(fields: [projectId], references: [id])
+  lines        DocumentLine[]
+  payments     Payment[]
+  history      History[]
+  shares       DocumentShare[] // spec 05: links públicos
+  projectBilling ProjectInvoice?
+
+  reformaEstado String    @default("") // fiscal-reforma: "" | CALCULADO | SIMULADO | PARCIAL | NAO_CALCULADO
+  reformaVersao String    @default("") // fiscal-reforma: versão da calculadora usada
+  reformaEm     DateTime? // fiscal-reforma: quando calculou
+  reformaCBS    Int       @default(0) // fiscal-reforma: centavos
+  reformaIBS    Int       @default(0)
+  reformaIS     Int       @default(0)
+
+  @@unique([type, number])
+  @@unique([generatedFromId, issueDate]) // spec 05: uma geração por data
+  @@index([type, status])
+}
+
+model DocumentLine {
+  id          String    @id @default(cuid())
+  documentId  String
+  position    Int       @default(0)
+  itemId      String?
+  description String
+  quantity    Float     @default(1)
+  unitPrice   Int       @default(0)
+  discountPct Float     @default(0)
+  accountId   String?
+  taxRateId   String?
+  taxAmount   Int       @default(0)
+  lineAmount  Int       @default(0)
+  projectId   String?
+  costCenter  String    @default("")
+  tracking1Id String? // spec 02: opção da categoria de rastreio na posição 1
+  tracking2Id String? // spec 02: opção da categoria de rastreio na posição 2
+  billable          Boolean @default(false) // spec 07: linha de conta a pagar a repassar ao cliente [CP18]
+  billableContactId String? // spec 07: cliente do repasse (vazio = o do projeto)
+  billedInvoiceId   String? // spec 07: fatura que cobrou a linha
+  billed            Boolean @default(false) // spec 07: já cobrada (com ou sem fatura no sistema)
+  repasseOrigem     String  @default("") // spec 07 (revisão): na fatura de repasse, "LINHA:<id>" ou "DESPESA:<id>" de origem
+  document    Document  @relation(fields: [documentId], references: [id], onDelete: Cascade)
+  item        Item?     @relation(fields: [itemId], references: [id])
+  taxRate     TaxRate?  @relation(fields: [taxRateId], references: [id])
+  project     Project?  @relation(fields: [projectId], references: [id])
+  reformaEstado String  @default("") // fiscal-reforma: CALCULADO | CALCULO_SIMULADO | INCONSISTENCIA_ENTRADA | NAO_IMPLEMENTADO | FALHA_TECNICA | SEM_CLASSIFICACAO
+  reformaTrib   String  @default("") // fiscal-reforma: JSON do tribCalc do item, como veio
+  reformaErro   String  @default("") // fiscal-reforma: detail do primeiro erro do item
+  vCBS Int @default(0) // fiscal-reforma: centavos
+  vIBS Int @default(0)
+  vIS  Int @default(0)
+}
+
+model Payment {
+  id            String         @id @default(cuid())
+  documentId    String
+  bankAccountId String
+  date          DateTime
+  amount        Int
+  reference     String         @default("")
+  journalId     String         @unique
+  document      Document       @relation(fields: [documentId], references: [id], onDelete: Cascade)
+  bankAccount   BankAccount    @relation(fields: [bankAccountId], references: [id])
+  journal       Journal        @relation(fields: [journalId], references: [id])
+  batchId       String? // spec 07: pagamento em lote [X06]
+  batch         BatchPayment?  @relation(fields: [batchId], references: [id]) // spec 07
+}
+
+// Razão: única fonte dos relatórios.
+model Journal {
+  id             String         @id @default(cuid())
+  number         String?        @unique
+  date           DateTime
+  narration      String
+  sourceType     String // INVOICE | CREDIT_NOTE | BILL | PAYMENT | MANUAL | BANK | TRANSFER | EXPENSE | EXPENSE_PAYMENT
+  sourceId       String?
+  status         String         @default("POSTED") // DRAFT | POSTED | VOIDED
+  createdAt      DateTime       @default(now())
+  lines          JournalLine[]
+  payment        Payment?
+  statementLines StatementLine[]
+}
+
+model JournalLine {
+  id          String   @id @default(cuid())
+  journalId   String
+  accountId   String
+  debit       Int      @default(0)
+  credit      Int      @default(0)
+  description String   @default("")
+  contactId   String?
+  documentId  String?
+  taxRateId   String?
+  projectId   String?
+  tracking1Id String? // spec 02: opção da categoria de rastreio na posição 1
+  tracking2Id String? // spec 02: opção da categoria de rastreio na posição 2
+  journal     Journal  @relation(fields: [journalId], references: [id], onDelete: Cascade)
+  account     Account  @relation(fields: [accountId], references: [id])
+  contact     Contact? @relation(fields: [contactId], references: [id])
+
+  @@index([accountId])
+  @@index([documentId])
+}
+
+model StatementLine {
+  id            String      @id @default(cuid())
+  bankAccountId String
+  date          DateTime
+  payee         String
+  description   String      @default("")
+  reference     String      @default("")
+  amount        Int // positivo = recebido, negativo = pago
+  status        String      @default("UNRECONCILED") // UNRECONCILED | RECONCILED
+  journalId     String?
+  comment       String      @default("")
+  importBatch   String      @default("")
+  fitId         String?
+  bankAccount   BankAccount @relation(fields: [bankAccountId], references: [id])
+  journal       Journal?    @relation(fields: [journalId], references: [id])
+
+  @@index([bankAccountId, status])
+}
+
+model ExpenseClaim {
+  id          String    @id @default(cuid())
+  number      String    @unique
+  userId      String
+  payee       String
+  description String    @default("")
+  date        DateTime
+  amount      Int
+  accountId   String?
+  taxRateId   String?
+  reimbursable Boolean  @default(true)
+  kind        String    @default("RECEIPT") // RECEIPT | MILEAGE | CARD (spec 07)
+  km          Float?
+  status      String    @default("DRAFT") // DRAFT | SUBMITTED | APPROVED | PAID | DECLINED
+  projectId   String?
+  billable    Boolean   @default(false)
+  invoiced    Boolean   @default(false) // já cobrada do cliente numa fatura do projeto
+  invoiceId   String? // fatura que cobrou; nula = marcada como faturada fora do sistema
+  declineReason String  @default("") // spec 07: motivo da recusa, mostrado ao solicitante
+  cardAccountId String? // spec 07: conta do cartão corporativo (kind CARD)
+  contactId     String? // spec 07: cliente da despesa faturável sem projeto
+  createdAt   DateTime  @default(now())
+  paymentJournalId String? // spec 13: lançamento do reembolso que pagou a despesa (regime caixa)
+  user        User      @relation(fields: [userId], references: [id])
+  project     Project?  @relation(fields: [projectId], references: [id])
+}
+
+model Project {
+  id          String         @id @default(cuid())
+  name        String
+  contactId   String
+  status      String         @default("IN_PROGRESS") // DRAFT | IN_PROGRESS | CLOSED
+  estimate    Int            @default(0)
+  deadline    DateTime?
+  createdAt   DateTime       @default(now())
+  contact     Contact        @relation(fields: [contactId], references: [id])
+  tasks       ProjectTask[]
+  documents   Document[]
+  lines       DocumentLine[]
+  expenses    ExpenseClaim[]
+  members     ProjectMember[]
+  estimates   ProjectEstimate[]
+  billingMode String         @default("HOURLY") // HOURLY | FIXED
+  fixedPrice  Int            @default(0) // preço fechado do contrato
+  billings    ProjectInvoice[]
+}
+
+model ProjectTask {
+  id               String      @id @default(cuid())
+  projectId        String
+  name             String
+  rate             Int // valor por hora em centavos
+  estimatedMinutes Int         @default(0)
+  archived         Boolean     @default(false) // tarefa com horas não é excluída, só arquivada
+  chargeType       String      @default("HOURLY") // HOURLY | FIXED | NON_BILLABLE
+  fixedAmount      Int         @default(0) // valor da tarefa de preço fechado
+  billed           Boolean     @default(false) // tarefa de preço fechado já faturada
+  invoiceId        String?
+  project          Project     @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  entries          TimeEntry[]
+  timers           Timer[]
+}
+
+model TimeEntry {
+  id          String      @id @default(cuid())
+  taskId      String
+  userId      String
+  date        DateTime
+  minutes     Int
+  description String      @default("")
+  invoiced    Boolean     @default(false)
+  invoiceId   String?
+  task        ProjectTask @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  user        User        @relation(fields: [userId], references: [id])
+}
+
+model History {
+  id         String   @id @default(cuid())
+  documentId String
+  at         DateTime @default(now())
+  userName   String
+  action     String
+  detail     String   @default("")
+  document   Document @relation(fields: [documentId], references: [id], onDelete: Cascade)
+}
+
+model Note {
+  id        String   @id @default(cuid())
+  contactId String
+  at        DateTime @default(now())
+  userName  String
+  text      String
+  contact   Contact  @relation(fields: [contactId], references: [id], onDelete: Cascade)
+}
+
+model Task {
+  id        String   @id @default(cuid())
+  title     String
+  done      Boolean  @default(false)
+  userId    String?
+  createdAt DateTime @default(now())
+  user      User?    @relation(fields: [userId], references: [id])
+}
+
+model ReportFavorite {
+  userId String
+  slug   String
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([userId, slug])
+}
+
+// ==== spec 01 ====
+// Sem modelos novos. Campos novos (com default) dentro de modelos existentes:
+//   Contact.receivesEmail, ExpenseClaim.invoiced, ProjectTask.archived
+
+// ==== spec 02 ====
+// Fundação comum: auditoria, anexos, e-mail, rotinas automáticas, listas e categorias de rastreio.
+
+// Auditoria: quem fez, o que mudou, com a versão anterior. JSON em String para SQLite e PostgreSQL.
+model AuditLog {
+  id       String   @id @default(cuid())
+  at       DateTime @default(now())
+  userId   String?
+  userName String
+  entity   String // Document | Payment | Journal | StatementLine | Account | Contact | Item | ...
+  entityId String
+  action   String // CREATE | UPDATE | DELETE | VOID | STATUS | RECONCILE | UNRECONCILE | ARCHIVE
+  summary  String   @default("")
+  before   String?
+  after    String?
+
+  @@index([entity, entityId])
+  @@index([at])
+}
+
+// Anexo de qualquer registro (fatura, conta a pagar, despesa, produto...). Arquivo em disco, em STORAGE_DIR.
+model Attachment {
+  id         String   @id @default(cuid())
+  ownerType  String // Document | ExpenseClaim | Item | Contact | ...
+  ownerId    String?
+  fileName   String
+  mime       String
+  size       Int
+  sha256     String
+  path       String // relativo a STORAGE_DIR: aaaa/mm/<id>
+  folder     String   @default("")
+  status     String   @default("ATTACHED") // ATTACHED | INBOX | ARCHIVED
+  uploadedBy String
+  createdAt  DateTime @default(now())
+  description String  @default("") // spec 08: caixa de documentos (ex.: remetente e assunto do e-mail)
+
+  @@index([ownerType, ownerId])
+}
+
+// Fila de e-mail: tudo passa pela caixa de saída; a rotina email:enviar manda por SMTP_URL.
+model EmailMessage {
+  id          String    @id @default(cuid())
+  to          String
+  cc          String    @default("")
+  subject     String
+  html        String
+  text        String    @default("")
+  attachments String    @default("[]") // JSON: ids de Attachment ou caminhos de arquivos gerados
+  status      String    @default("QUEUED") // QUEUED | SENT | FAILED
+  error       String    @default("")
+  relatedType String?
+  relatedId   String?
+  createdAt   DateTime  @default(now())
+  sentAt      DateTime?
+  attempts    Int       @default(0) // spec 13: tentativas de envio
+  retry       Boolean   @default(false) // spec 13: falha temporária; a rotina email:enviar tenta de novo
+  sendingSince DateTime? // spec 13 (revisão B2): reservada para envio (status SENDING) desde
+
+  @@index([status])
+  @@index([relatedType, relatedId])
+}
+
+// Modelo de e-mail editável. Sem registro, vale o texto padrão de src/lib/email/modelos.ts.
+model EmailTemplate {
+  key     String @id // INVOICE | QUOTE | CREDIT_NOTE | STATEMENT | REMINDER_1..3 | PURCHASE_ORDER | REMITTANCE | INVITE | REPORT
+  subject String
+  body    String
+}
+
+// Rotinas automáticas: última execução e trava contra execução dupla (vale entre processos).
+model JobRun {
+  key         String    @id // ex.: email:enviar
+  lastRunAt   DateTime?
+  lastStatus  String    @default("") // OK | ERRO
+  lastMessage String    @default("")
+  lockedUntil DateTime?
+}
+
+// spec configuracao-servidor: configuração do servidor feita pela tela (linha única)
+model ConfigServidor {
+  id            String   @id @default("unica")
+  appUrl        String   @default("")          // endereço do sistema confirmado na tela (só a origem)
+  emailProvedor String   @default("DESLIGADO") // DESLIGADO | SMTP | RESEND | BREVO | MAILFLARE
+  smtpUrl       String   @default("")          // cofre
+  apiUrl        String   @default("")          // Mailflare: URL base
+  apiChave      String   @default("")          // cofre: Resend, Brevo, Mailflare
+  apiCaixaId    String   @default("")          // Mailflare: ID da caixa de envio (mbx_...); não é segredo
+  apiCaixaEndereco String @default("")          // Mailflare: endereço da caixa (não é segredo)
+  atualizadoEm  DateTime @updatedAt
+}
+
+// Preferência por usuário (ex.: colunas visíveis de uma lista). Valor em JSON.
+model UserPreference {
+  userId String
+  key    String // ex.: colunas:docs:INVOICE
+  value  String
+
+  @@id([userId, key])
+}
+
+// Visão salva de uma lista: a query string (filtros, ordem, colunas) com um nome.
+model SavedView {
+  id        String   @id @default(cuid())
+  userId    String
+  list      String // ex.: docs:INVOICE
+  name      String
+  query     String
+  shared    Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  @@index([list, userId])
+}
+
+// Categorias de rastreio (centro de custo, região...): no máximo 2 ativas, nas posições 1 e 2.
+// DocumentLine e JournalLine guardam a opção escolhida em tracking1Id e tracking2Id.
+model TrackingCategory {
+  id       String           @id @default(cuid())
+  name     String
+  position Int              @default(0) // 1 ou 2 quando ativa; 0 quando arquivada
+  active   Boolean          @default(true)
+  options  TrackingOption[]
+}
+
+model TrackingOption {
+  id         String           @id @default(cuid())
+  categoryId String
+  name       String
+  active     Boolean          @default(true)
+  category   TrackingCategory @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+
+  @@index([categoryId])
+}
+
+// ==== spec 03 ====
+// Configurações, usuários e perfil.
+
+// Convite (INVITE) e redefinição de senha (RESET). Guarda só o sha256 do token do link.
+model UserToken {
+  id        String    @id @default(cuid())
+  userId    String? // RESET: quem pediu; INVITE: vazio
+  email     String
+  name      String    @default("")
+  role      String    @default("LEITURA") // papel do convite
+  kind      String // INVITE | RESET
+  tokenHash String    @unique
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+  projectId String? // spec 10: convite feito na equipe do projeto; aceito, a pessoa entra na equipe
+
+  @@index([email])
+}
+
+// Token da API REST (/api/v1). Guarda só o sha256; o token aparece uma vez, ao criar.
+model ApiToken {
+  id         String    @id @default(cuid())
+  name       String
+  tokenHash  String    @unique
+  scope      String    @default("READ") // READ | WRITE
+  lastUsedAt DateTime?
+  createdBy  String // nome de quem criou
+  createdAt  DateTime  @default(now())
+  revokedAt  DateTime?
+}
+
+// Webhook: avisa outro sistema dos eventos escolhidos, com corpo assinado (X-Prumo-Assinatura).
+model Webhook {
+  id         String            @id @default(cuid())
+  url        String
+  events     String            @default("[]") // JSON: documento.aprovado | documento.pago | documento.anulado | pagamento.registrado | contato.criado
+  secret     String
+  active     Boolean           @default(true)
+  createdAt  DateTime          @default(now())
+  deliveries WebhookDelivery[]
+}
+
+// Entrega de um evento: a rotina webhooks:enviar tenta até 3 vezes.
+model WebhookDelivery {
+  id            String    @id @default(cuid())
+  webhookId     String
+  event         String
+  payload       String // corpo JSON enviado
+  status        String    @default("PENDING") // PENDING | SENT | FAILED
+  attempts      Int       @default(0)
+  lastError     String    @default("")
+  nextAttemptAt DateTime  @default(now())
+  createdAt     DateTime  @default(now())
+  sentAt        DateTime?
+  webhook       Webhook   @relation(fields: [webhookId], references: [id], onDelete: Cascade)
+
+  @@index([status, nextAttemptAt])
+}
+
+// Tentativas para limite de frequência (login com falha, pedido de redefinição de senha), por chave.
+// Chaves: login:email:<e-mail>, login:ip:<ip>, reset:email:<e-mail>, reset:ip:<ip>.
+model RateLimitHit {
+  id  String   @id @default(cuid())
+  key String
+  at  DateTime @default(now())
+
+  @@index([key, at])
+  @@index([at]) // spec 14 (F13): a limpeza apaga por data, de qualquer chave
+}
+
+// ==== spec 04 ====
+// Grupo de contatos (substitui o texto solto Contact.group).
+model ContactGroup {
+  id       String    @id @default(cuid())
+  name     String    @unique
+  contacts Contact[]
+}
+
+// Link do contato para sistema externo: botão no detalhe do contato; {documento}, {nome} e {email}
+// são trocados e codificados (src/lib/contabil/contatos.ts, montarLink). Só http e https.
+model ContactLink {
+  id          String   @id @default(cuid())
+  name        String
+  urlTemplate String
+  createdAt   DateTime @default(now())
+}
+
+// ==== spec 06 ====
+// Produtos e estoque: categorias, histórico de movimentos e ajuste de estoque em massa.
+
+// Categoria de produtos. Excluir deixa os itens sem categoria.
+model ItemCategory {
+  id    String @id @default(cuid())
+  name  String @unique
+  items Item[]
+}
+
+// Movimento de estoque: toda mudança de Item.quantityOnHand tem um, gravado por registrarMovimento
+// (src/lib/servicos/estoque.ts). Quantidade + entra, − sai; custo unitário em centavos.
+model StockMovement {
+  id         String   @id @default(cuid())
+  itemId     String
+  date       DateTime
+  quantity   Float // + entra, − sai
+  unitCost   Int      @default(0)
+  sourceType String // INVOICE | CREDIT_NOTE | BILL | VOID | ADJUSTMENT | OPENING
+  sourceId   String?
+  note       String   @default("")
+  createdAt  DateTime @default(now())
+  item       Item     @relation(fields: [itemId], references: [id], onDelete: Cascade)
+
+  @@index([itemId, date])
+  @@index([sourceType, sourceId])
+}
+
+// Ajuste de estoque em massa (contagem): número da sequência AJE. Efetivar grava um movimento por linha
+// e o lançamento da diferença (Estoque × 6.1.20 Ajustes de estoque); anular reverte os dois.
+model StockAdjustment {
+  id        String                @id @default(cuid())
+  number    String                @unique
+  date      DateTime
+  reason    String                @default("")
+  status    String                @default("DRAFT") // DRAFT | POSTED | VOIDED
+  journalId String?
+  createdAt DateTime              @default(now())
+  lines     StockAdjustmentLine[]
+}
+
+model StockAdjustmentLine {
+  id             String          @id @default(cuid())
+  adjustmentId   String
+  itemId         String
+  quantityBefore Float // quantidade no sistema ao efetivar
+  quantityAfter  Float // quantidade contada
+  unitCost       Int             @default(0) // centavos
+  adjustment     StockAdjustment @relation(fields: [adjustmentId], references: [id], onDelete: Cascade)
+  item           Item            @relation(fields: [itemId], references: [id], onDelete: Cascade)
+
+  @@index([adjustmentId])
+  @@index([itemId])
+}
+
+// ==== spec 08 ====
+// Banco, documentos e contabilidade. JSON em String para SQLite e PostgreSQL.
+
+// Regra bancária: condições sobre a linha do extrato e o rateio proposto na conciliação.
+model BankRule {
+  id                    String   @id @default(cuid())
+  name                  String
+  kind                  String // SPEND | RECEIVE | TRANSFER
+  bankAccountId         String? // nulo = todas as contas
+  matchMode             String   @default("ALL") // ALL | ANY
+  conditions            String   @default("[]") // JSON [{ campo, op, valor, valor2? }]
+  contactId             String?
+  reference             String   @default("") // pode usar {favorecido} {descricao}
+  lines                 String   @default("[]") // JSON [{ accountId, taxRateId?, tracking1Id?, tracking2Id?, descricao, fixo?, percentual? }]
+  transferBankAccountId String?
+  position              Int      @default(0)
+  active                Boolean  @default(true)
+  createdAt             DateTime @default(now())
+
+  @@index([position])
+}
+
+// Pasta da caixa de documentos. Attachment.folder guarda o nome; vazio = caixa de entrada.
+model InboxFolder {
+  id        String   @id @default(cuid())
+  name      String   @unique
+  createdAt DateTime @default(now())
+}
+
+// Modelo de lançamento manual recorrente. A rotina lancamentos:recorrentes gera rascunho ou lançado.
+model RecurringJournal {
+  id          String    @id @default(cuid())
+  narration   String
+  lines       String    @default("[]") // JSON [{ accountId, debit, credit, description, tracking1Id?, tracking2Id? }]
+  frequency   String    @default("MENSAL") // SEMANAL | MENSAL | BIMESTRAL | TRIMESTRAL | SEMESTRAL | ANUAL
+  nextRunDate DateTime
+  endDate     DateTime?
+  autoPost    Boolean   @default(false)
+  active      Boolean   @default(true)
+  createdAt   DateTime  @default(now())
+}
+
+// ==== spec 09 ====
+// Ativo imobilizado. Contas guardadas por id (o plano de contas não exclui contas, só arquiva).
+// Lançamentos referenciados por id, sem relação, para não mexer no modelo Journal.
+
+model AssetType {
+  id                   String  @id @default(cuid())
+  name                 String  @unique
+  assetAccountId       String // conta do imobilizado (FIXED_ASSET)
+  accumulatedAccountId String // (−) depreciação acumulada
+  expenseAccountId     String // despesa de depreciação
+  method               String  @default("STRAIGHT_LINE") // NONE | STRAIGHT_LINE | DECLINING_150 | DECLINING_200 | FULL_PURCHASE
+  rate                 Float? // % ao ano, ex.: 10 = 10% a.a.
+  lifeMonths           Int?
+  averaging            String  @default("FULL_MONTH") // FULL_MONTH | ACTUAL_DAYS
+  assets               Asset[]
+}
+
+model Asset {
+  id                   String              @id @default(cuid())
+  number               String              @unique // sequência ASSET (FA-0001)
+  name                 String
+  description          String              @default("")
+  serial               String              @default("")
+  typeId               String?
+  purchaseDate         DateTime?
+  purchasePrice        Int                 @default(0)
+  startDate            DateTime? // início da depreciação; vazio = data da compra
+  method               String              @default("STRAIGHT_LINE")
+  rate                 Float?
+  lifeMonths           Int?
+  averaging            String              @default("FULL_MONTH")
+  residual             Int                 @default(0)
+  status               String              @default("DRAFT") // DRAFT | REGISTERED | DISPOSED
+  accumulated          Int                 @default(0) // cache: soma da depreciação lançada
+  sourceDocumentLineId String? // linha da conta a pagar que originou o ativo
+  warrantyUntil        DateTime?
+  createdAt            DateTime            @default(now())
+  type                 AssetType?          @relation(fields: [typeId], references: [id])
+  entries              DepreciationEntry[]
+  disposal             AssetDisposal?
+
+  @@index([status])
+  @@index([sourceDocumentLineId])
+}
+
+model DepreciationRun {
+  id        String              @id @default(cuid())
+  toDate    DateTime
+  journalId String?
+  status    String              @default("POSTED") // POSTED | ROLLED_BACK
+  createdAt DateTime            @default(now())
+  createdBy String
+  entries   DepreciationEntry[]
+}
+
+model DepreciationEntry {
+  id      String          @id @default(cuid())
+  runId   String
+  assetId String
+  amount  Int
+  from    DateTime
+  to      DateTime
+  run     DepreciationRun @relation(fields: [runId], references: [id], onDelete: Cascade)
+  asset   Asset           @relation(fields: [assetId], references: [id], onDelete: Cascade)
+
+  @@index([assetId])
+}
+
+model AssetDisposal {
+  id            String   @id @default(cuid())
+  assetId       String   @unique
+  date          DateTime
+  price         Int      @default(0)
+  bankAccountId String?
+  journalId     String
+  gainLoss      Int // positivo = ganho, negativo = perda
+  depreciation  Int      @default(0) // depreciação até a data da baixa, lançada junto
+  createdAt     DateTime @default(now())
+  asset         Asset    @relation(fields: [assetId], references: [id], onDelete: Cascade)
+}
+
+// ==== spec 10 ====
+
+// Equipe do projeto: membros lançam horas mesmo sem papel de escrita.
+model ProjectMember {
+  projectId String
+  userId    String
+  project   Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  user      User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([projectId, userId])
+}
+
+// Despesa estimada do projeto, para comparar com o realizado.
+model ProjectEstimate {
+  id          String  @id @default(cuid())
+  projectId   String
+  description String
+  amount      Int
+  project     Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+}
+
+// Fatura gerada pelo assistente do projeto; guarda a parcela do valor fechado que ela cobra.
+model ProjectInvoice {
+  documentId  String   @id
+  projectId   String
+  fixedAmount Int      @default(0)
+  document    Document @relation(fields: [documentId], references: [id], onDelete: Cascade)
+  project     Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+}
+
+// Cronômetro em andamento: um por usuário, guardado no banco para sobreviver a recarregar a página.
+model Timer {
+  userId      String      @id
+  taskId      String
+  startedAt   DateTime
+  description String      @default("")
+  user        User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  task        ProjectTask @relation(fields: [taskId], references: [id], onDelete: Cascade)
+}
+
+// ==== spec 05 ====
+// Vendas: temas de documento, link público, lembretes de cobrança.
+
+// Tema visual de faturas, orçamentos e notas (PDF e página pública). Um deles é o padrão.
+model DocumentTheme {
+  id            String   @id @default(cuid())
+  name          String
+  isDefault     Boolean  @default(false)
+  color         String   @default("#0f766e")
+  font          String   @default("HELVETICA") // HELVETICA | TIMES | COURIER
+  showLogo      Boolean  @default(true)
+  showTaxColumn Boolean  @default(true)
+  layout        String   @default("CLASSICO") // CLASSICO | MODERNO | COMPACTO
+  terms         String   @default("") // observações usadas quando o documento não tem as suas
+  footer        String   @default("")
+  paymentInfo   String   @default("")
+  createdAt     DateTime @default(now())
+}
+
+// Link público do documento [V22]: /p/<token>, sem login. Revogado = revokedAt preenchido.
+model DocumentShare {
+  id           String    @id @default(cuid())
+  documentId   String
+  token        String    @unique // 32 bytes aleatórios em base64url (cifrado)
+  tokenHash    String?   // sha256 do token, em claro para a busca do link (índice, sem unique: não trava updates)
+  expiresAt    DateTime? // validade do link (spec seguranca-dados)
+  createdAt    DateTime  @default(now())
+  revokedAt    DateTime?
+  lastViewedAt DateTime?
+  views        Int       @default(0)
+  document     Document  @relation(fields: [documentId], references: [id], onDelete: Cascade)
+
+  @@index([documentId])
+  @@index([tokenHash])
+}
+
+// Regra de lembrete de cobrança [V09]: days em relação ao vencimento (negativo = antes).
+model ReminderRule {
+  id          String  @id @default(cuid())
+  days        Int
+  templateKey String // REMINDER_1 | REMINDER_2 | REMINDER_3 (modelos de e-mail da spec 02)
+  active      Boolean @default(true)
+}
+
+// Lembrete já enviado: um por fatura e regra (a rotina não manda duas vezes).
+model ReminderLog {
+  documentId String
+  ruleId     String
+  sentAt     DateTime @default(now())
+
+  @@id([documentId, ruleId])
+}
+
+// ==== spec 11 ====
+// Relatórios: notas, orçamento, fluxo de caixa manual e personalizados.
+// Ids de User, Account, Contact e BankAccount ficam como texto (sem relação) para não mexer nos modelos existentes.
+
+model ReportNote {
+  id        String   @id @default(cuid())
+  userId    String
+  slug      String
+  period    String // chave do período (noteKey)
+  text      String
+  updatedAt DateTime @updatedAt
+
+  @@unique([userId, slug, period])
+}
+
+// Fluxo de caixa: entradas e saídas manuais, únicas ou recorrentes.
+model CashflowItem {
+  id            String    @id @default(cuid())
+  date          DateTime
+  description   String
+  amount        Int // + entrada, − saída
+  recurring     Boolean   @default(false)
+  frequency     String? // SEMANAL | MENSAL | TRIMESTRAL | ANUAL
+  endDate       DateTime?
+  bankAccountId String?
+  createdAt     DateTime  @default(now())
+}
+
+// Fluxo de caixa: contatos ou contas fora da previsão de recebimentos e pagamentos.
+model CashflowExclusion {
+  id    String @id @default(cuid())
+  kind  String // CONTACT | ACCOUNT
+  refId String
+
+  @@unique([kind, refId])
+}
+
+// Orçamento: valores por conta e mês. Rastreio (tracking1Id/2Id) vale quando a spec 02 entrar.
+model Budget {
+  id          String       @id @default(cuid())
+  name        String
+  year        Int
+  status      String       @default("DRAFT") // DRAFT | ACTIVE | ARCHIVED
+  tracking1Id String?
+  tracking2Id String?
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+  lines       BudgetLine[]
+}
+
+model BudgetLine {
+  id        String @id @default(cuid())
+  budgetId  String
+  accountId String
+  month     Int // 1 a 12
+  amount    Int
+  budget    Budget @relation(fields: [budgetId], references: [id], onDelete: Cascade)
+
+  @@unique([budgetId, accountId, month])
+}
+
+// Relatório personalizado: relatório base + filtros + layout (JSON). Rascunho só o autor vê.
+model CustomReport {
+  id        String   @id @default(cuid())
+  baseSlug  String
+  name      String
+  params    String   @default("") // query string dos filtros
+  layout    String   @default("{}") // ReportLayout em JSON
+  status    String   @default("DRAFT") // DRAFT | PUBLISHED | ARCHIVED
+  createdBy String // User.id
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+// Envio agendado de relatório (padrão por slug ou personalizado) por e-mail, com o arquivo anexo.
+model ReportSchedule {
+  id             String    @id @default(cuid())
+  customReportId String?
+  slug           String?
+  params         String    @default("") // query string dos filtros (relatório padrão)
+  frequency      String    @default("MENSAL") // DIARIO | SEMANAL | MENSAL | TRIMESTRAL
+  nextRunDate    DateTime
+  recipients     String // e-mails separados por vírgula
+  format         String    @default("PDF") // PDF | CSV
+  active         Boolean   @default(true)
+  lastRunAt      DateTime?
+  createdBy      String // User.id
+  createdAt      DateTime  @default(now())
+}
+
+// ==== spec 07 ====
+// Compras: regras de aprovação, pagamento em lote, créditos de contato.
+
+model ApprovalRule {
+  id           String   @id @default(cuid())
+  docType      String // BILL | PURCHASE_ORDER | EXPENSE
+  minAmount    Int      @default(0) // centavos: vale a partir deste total
+  approverId   String? // usuário que aprova (ou o papel abaixo)
+  approverRole String? // ADMIN | FINANCEIRO
+  position     Int      @default(0)
+  createdAt    DateTime @default(now())
+
+  @@index([docType])
+}
+
+model BatchPayment {
+  id              String      @id @default(cuid())
+  number          String      @unique // sequência LOTE
+  date            DateTime
+  bankAccountId   String
+  reference       String      @default("")
+  status          String      @default("OPEN") // OPEN | SENT | VOIDED
+  fileName        String? // última remessa gerada
+  total           Int         @default(0)
+  sentAt          DateTime?
+  statementLineId String? // linha do extrato conciliada com o lote inteiro
+  createdAt       DateTime    @default(now())
+  bankAccount     BankAccount @relation(fields: [bankAccountId], references: [id])
+  payments        Payment[]
+}
+
+model Credit {
+  id            String             @id @default(cuid())
+  contactId     String
+  side          String // AR (do cliente) | AP (ao fornecedor)
+  kind          String // PREPAYMENT | OVERPAYMENT
+  date          DateTime
+  amount        Int
+  remaining     Int
+  bankAccountId String?
+  journalId     String?
+  reference     String             @default("")
+  createdAt     DateTime           @default(now())
+  paymentId     String? // spec 07 (revisão): pagamento a maior que gerou o crédito
+  allocations   CreditAllocation[]
+
+  @@index([contactId, side])
+}
+
+model CreditAllocation {
+  id         String   @id @default(cuid())
+  creditId   String
+  documentId String? // vazio = devolução pelo banco
+  amount     Int
+  date       DateTime
+  journalId  String? // só na devolução
+  createdAt  DateTime @default(now())
+  credit     Credit   @relation(fields: [creditId], references: [id], onDelete: Cascade)
+
+  @@index([documentId])
+}
+
+// ==== spec 13 (frente B) ====
+
+// Retorno CNAB 240 de pagamentos importado num lote [X06]. O mesmo arquivo (hash) não entra duas vezes.
+model BatchReturn {
+  id        String            @id @default(cuid())
+  batchId   String
+  fileName  String
+  hash      String // sha256 do conteúdo (fim de linha normalizado)
+  userName  String
+  confirmed Int               @default(0)
+  rejected  Int               @default(0)
+  pending   Int               @default(0)
+  createdAt DateTime          @default(now())
+  items     BatchReturnItem[]
+
+  @@unique([batchId, hash])
+}
+
+// Situação de cada pagamento do lote segundo o banco. Só grava quando a situação muda.
+model BatchReturnItem {
+  id            String      @id @default(cuid())
+  returnId      String
+  batchId       String
+  documentId    String
+  paymentId     String // o pagamento sai quando é estornado; o id fica para o histórico
+  seuNumero     String
+  amount        Int
+  status        String // CONFIRMED | REJECTED | PENDING
+  codes         String      @default("") // ocorrências FEBRABAN (G059), separadas por espaço
+  reason        String      @default("")
+  bankReference String      @default("") // nosso número
+  effectiveDate DateTime?
+  createdAt     DateTime    @default(now())
+  batchReturn   BatchReturn @relation(fields: [returnId], references: [id], onDelete: Cascade)
+
+  @@index([batchId, seuNumero])
+}
+
+// ==== spec 13 ====
+// Frente A (Z2): boleto de cobrança, remessa e retorno CNAB 240. Sem relação com os modelos
+// antigos (ids guardados como texto), para não mexer neles.
+
+/// Dados de cobrança por boleto de uma conta bancária. Só uma fica ativa (a conta que emite).
+model ContaCobranca {
+  id                 String   @id @default(cuid())
+  bankAccountId      String   @unique
+  ativo              Boolean  @default(false)
+  carteira           String   @default("")
+  convenio           String   @default("") // convênio de cobrança ou código do beneficiário
+  variacao           String   @default("") // variação da carteira (Banco do Brasil)
+  instrucoes         String   @default("") // texto das instruções na ficha do boleto
+  proximoNossoNumero Int      @default(1)
+  proximaRemessa     Int      @default(1) // NSA do próximo arquivo de remessa
+  updatedAt          DateTime @updatedAt
+}
+
+/// Boleto de uma fatura. `vigente` = documentId enquanto é o boleto atual da fatura (único).
+model Boleto {
+  id                  String             @id @default(cuid())
+  documentId          String
+  vigente             String?            @unique
+  bankAccountId       String
+  banco               String
+  sequencial          Int // nosso número sequencial da conta de cobrança
+  nossoNumero         String // nosso número do banco, sem DV
+  nossoNumeroImpresso String
+  nossoNumeroArquivo  String // como vai na remessa e volta no retorno
+  valor               Int
+  vencimento          DateTime
+  codigoBarras        String
+  linhaDigitavel      String
+  // EMITIDO | ENVIADO | REGISTRADO | REJEITADO | LIQUIDADO | BAIXA_PENDENTE | BAIXA_SOLICITADA | BAIXADO | SUBSTITUIDO
+  status              String             @default("EMITIDO")
+  motivo              String             @default("") // rejeição ou aviso do banco
+  remessaId           String?
+  baixaRemessaId      String?
+  valorPago           Int                @default(0)
+  tarifas             Int                @default(0)
+  liquidadoEm         DateTime?
+  createdAt           DateTime           @default(now())
+  updatedAt           DateTime           @updatedAt
+  ocorrencias         BoletoOcorrencia[]
+
+  @@unique([bankAccountId, nossoNumero])
+  @@index([documentId])
+}
+
+/// Arquivo de remessa de cobrança CNAB 240 gerado.
+model RemessaCobranca {
+  id            String   @id @default(cuid())
+  bankAccountId String
+  numero        Int // NSA
+  geradaEm      DateTime @default(now())
+  userName      String
+  entradas      Int      @default(0)
+  baixas        Int      @default(0)
+  total         Int      @default(0)
+  conteudo      String
+
+  @@unique([bankAccountId, numero])
+}
+
+/// Arquivo de retorno de cobrança importado (cada importação, mesmo repetida, fica registrada).
+model RetornoCobranca {
+  id             String   @id @default(cuid())
+  bankAccountId  String
+  arquivo        String
+  hash           String
+  importadoEm    DateTime @default(now())
+  userName       String
+  lidas          Int      @default(0)
+  aplicadas      Int      @default(0)
+  jaImportadas   Int      @default(0)
+  naoEncontradas Int      @default(0)
+  erros          Int      @default(0)
+  resumo         String   @default("[]") // JSON: uma linha por ocorrência do arquivo
+
+  @@index([hash])
+}
+
+/// Ocorrência do retorno aplicada a um boleto. `chave` impede aplicar a mesma ocorrência duas vezes.
+model BoletoOcorrencia {
+  id             String    @id @default(cuid())
+  chave          String    @unique
+  boletoId       String
+  retornoId      String
+  codigo         String
+  descricao      String
+  motivos        String    @default("")
+  dataOcorrencia DateTime?
+  dataCredito    DateTime?
+  valorPago      Int       @default(0)
+  tarifa         Int       @default(0)
+  situacao       String // APLICADA | SEM_EFEITO | CONFERIR
+  mensagem       String    @default("")
+  paymentId      String?
+  journalId      String?
+  ajustes        String    @default("") // lançamentos de juros e de desconto da liquidação (ids separados por vírgula)
+  desconto       Int       @default(0) // desconto e abatimento baixados na fatura pela liquidação
+  createdAt      DateTime  @default(now())
+  boleto         Boleto    @relation(fields: [boletoId], references: [id], onDelete: Cascade)
+
+  @@index([boletoId])
+}
+
+// Mensagem da caixa de documentos por e-mail que não pôde ser importada. Ela fica lida no servidor
+// (não volta em laço) e aparece na tela da caixa de documentos com o motivo.
+model EmailInboxError {
+  id        String   @id @default(cuid())
+  createdAt DateTime @default(now())
+  uid       String   @default("")
+  from      String   @default("")
+  subject   String   @default("")
+  reason    String
+  attempts  Int      @default(1) // re-revisão B3: tentativas; na 3ª a mensagem fica lida e o aviso aparece
+  status    String   @default("RETRY") // RETRY (tenta de novo) | GAVE_UP (aviso na tela) | IMPORTED (entrou; falta marcar lida)
+  mailbox     String @default("") // S9: pasta e UIDVALIDITY completam a chave (uid sozinho se repete se a caixa for recriada)
+  uidValidity String @default("")
+
+  @@index([createdAt])
+  @@index([mailbox, uidValidity, uid])
+}
+
+// ==== spec 14 (frente A) ====
+// Fila do "esqueci a senha" (revisão F14): o pedido só grava aqui, com o mesmo custo exista ou não a
+// conta; a rotina usuarios:redefinicoes cria o token e o e-mail de quem tem conta ativa e apaga a fila.
+model PedidoRedefinicao {
+  id        String   @id @default(cuid())
+  emailHash String // sha256 do e-mail normalizado (F16)
+  createdAt DateTime @default(now())
+}
+
+// ==== fiscal-reforma ====
+// Alíquotas da reforma: nominais por ano do fato gerador (regime regular) e efetivas do
+// PGDAS-D por competência (Simples Nacional). Percentuais como a calculadora espera.
+model AliquotaNominal {
+  ano    Int   @id
+  cbs    Float
+  ibsUf  Float
+  ibsMun Float
+}
+
+model AliquotaSimples {
+  competencia String @id // AAAA-MM
+  pCBSSN      Float
+  pIBSSN      Float
+}
+
+// ==== cobranca-asaas ====
+// cobranca-asaas: configuração do provedor de cobrança (linha única)
+model ConfigCobranca {
+  id               String    @id @default("unica")
+  provedor         String    @default("ASAAS")
+  ativo            Boolean   @default(false)
+  ambiente         String    @default("SANDBOX") // SANDBOX | PRODUCAO
+  chave            String    @default("")        // cofre
+  webhookTokenHash String    @default("")        // sha256 hex do token do webhook
+  automatico       Boolean   @default(false)     // a rotina cobranca:gerar cria para toda fatura aprovada
+  bankAccountId    String?                       // conta bancária "Asaas" que recebe
+  tarifaAccountId  String?                       // conta de despesa da tarifa
+  ativadoEm        DateTime?
+  atualizadoEm     DateTime  @updatedAt
+}
+
+model ClienteCobranca {
+  contactId String
+  provedor  String
+  externoId String
+  @@id([contactId, provedor])
+}
+
+// Cobrança no provedor. `vigente` = documentId enquanto é a cobrança atual da fatura (única).
+model CobrancaOnline {
+  id             String    @id @default(cuid())
+  documentId     String
+  vigente        String?   @unique
+  provedor       String
+  externoId      String    @default("")   // vazio enquanto a criação não confirmou
+  referencia     String                    // externalReference = número da fatura
+  valor          Int                       // centavos
+  vencimento     DateTime
+  status         String    @default("CRIANDO") // CRIANDO | PENDENTE | VENCIDA | RECEBIDA | ESTORNADA | CANCELADA | ERRO
+  pixPayload     String    @default("")
+  pixImagem      String    @default("")    // PNG em base64
+  linhaDigitavel String    @default("")
+  invoiceUrl     String    @default("")
+  valorPago      Int       @default(0)
+  tarifa         Int       @default(0)
+  pagoEm         DateTime?
+  paymentId      String?                   // Payment do Prumo criado na baixa
+  erro           String    @default("")
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+  @@unique([provedor, externoId])
+  @@index([documentId])
+}
+
+model EventoCobranca {
+  id           String    @id @default(cuid())
+  provedor     String
+  eventoId     String
+  tipo         String                      // o "event" do Asaas, como veio
+  externoId    String    @default("")      // payment.id
+  corpo        String                      // JSON recebido
+  recebidoEm   DateTime  @default(now())
+  processadoEm DateTime?
+  erro         String    @default("")
+  @@unique([provedor, eventoId])
+}
+
+// ==== nfse-emissao ====
+model ConfigNota {
+  id                       String   @id @default("unica")
+  provedor                 String   @default("NENHUM")      // NENHUM | FOCUS | ASAAS
+  ambiente                 String   @default("HOMOLOGACAO") // HOMOLOGACAO | PRODUCAO
+  chave                    String   @default("")            // cofre; token da Focus (o Asaas usa ConfigCobranca.chave)
+  inscricaoMunicipal       String   @default("")
+  serie                    String   @default("")
+  proximoNumero            Int?
+  codigoServicoMunicipal   String   @default("")
+  itemListaServico         String   @default("")            // item da lista da LC 116 (ex.: 01.07)
+  codigoTributacaoNacional String   @default("")            // cTribNac (6 dígitos)
+  aliquotaIss              Float?
+  atualizadoEm             DateTime @updatedAt
+}
+
+// NFS-e de uma fatura. `vigente` = documentId enquanto é a nota atual (única).
+model NotaFiscal {
+  id                 String    @id @default(cuid())
+  documentId         String
+  vigente            String?   @unique
+  provedor           String
+  ambiente           String
+  referencia         String    @unique  // ref enviada ao provedor: "prumo-<documentId>-<n>"
+  externoId          String    @default("")
+  status             String    @default("PROCESSANDO") // PROCESSANDO | AUTORIZADA | REJEITADA | CANCELADA
+  numero             String    @default("")
+  chaveAcesso        String    @default("")
+  codigoVerificacao  String    @default("")
+  mensagem           String    @default("")  // rejeição ou aviso, em português
+  xmlAnexoId         String?
+  pdfAnexoId         String?
+  pdfDoProvedor      Boolean   @default(false)
+  comGrupoIbsCbs     Boolean   @default(false)
+  emitidaEm          DateTime?
+  canceladaEm        DateTime?
+  motivoCancelamento String    @default("")
+  createdAt          DateTime  @default(now())
+  updatedAt          DateTime  @updatedAt
+  @@index([documentId])
+}

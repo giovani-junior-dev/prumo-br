@@ -1,0 +1,17 @@
+[
+  {
+    "codigo": "200028",
+    "descricao": "Tributação integral de CBS e IBS",
+    "tipoAliquota": "Padrão"
+  },
+  {
+    "codigo": "200029",
+    "descricao": "Tributação integral de CBS e IBS com alíquota reduzida",
+    "tipoAliquota": "Padrão"
+  },
+  {
+    "codigo": "400001",
+    "descricao": "Isenção",
+    "tipoAliquota": "Sem alíquota"
+  }
+]

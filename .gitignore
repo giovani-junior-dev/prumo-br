@@ -1,0 +1,30 @@
+node_modules
+.next
+prisma/*.db
+prisma/*.db-journal
+# WAL do SQLite (spec 14, F18)
+prisma/*.db-wal
+prisma/*.db-shm
+prisma/schema.gerado.prisma
+# banco dos testes de integração
+test.db
+test.db-journal
+shots
+next-env.d.ts
+*.tsbuildinfo
+
+# segredos locais
+.env
+.env.local
+
+# saídas locais
+/out
+/dist
+
+# anexos enviados (STORAGE_DIR)
+storage/
+
+# backups cifrados (BACKUP_DIR) e a chave dos dados
+backups/
+backups-teste/
+storage/chave-dados.key
