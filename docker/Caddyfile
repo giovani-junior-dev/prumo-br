@@ -1,0 +1,7 @@
+# Prumo atrás do Caddy: certificado automático.
+# - Domínio público (ex.: financeiro.suaempresa.com.br apontando para este servidor): Let's Encrypt.
+# - Domínio *.localhost (ex.: prumo.localhost, só nesta máquina): certificado interno do Caddy.
+{$DOMINIO} {
+	reverse_proxy app:3000
+	header Strict-Transport-Security "max-age=31536000"
+}

@@ -1,0 +1,32 @@
+{
+  "comentario": "Casos do modo navegação do smoke (SMOKE_NAVEGACAO=1). Abre 'de', preenche os campos de 'preencher' ({n} vira um sufixo único), clica em 'clicar' e espera a tela trocar no cliente: caminho igual a 'para' (ou começando por 'paraPrefixo') e 'titulo' no <h1> da página nova. Os formulários gravam registros de verdade (contato e item com o sufixo).",
+  "casos": [
+    { "nome": "link: regra nova → regras", "de": "/contabilidade/bancos/regras/nova", "clicar": "main a[href='/contabilidade/bancos/regras']", "para": "/contabilidade/bancos/regras", "titulo": "Regras bancárias" },
+    { "nome": "link: contas bancárias → regras", "de": "/contabilidade/bancos", "clicar": "a[href='/contabilidade/bancos/regras']", "para": "/contabilidade/bancos/regras", "titulo": "Regras bancárias" },
+    { "nome": "link: regras → regra nova", "de": "/contabilidade/bancos/regras", "clicar": "a[href='/contabilidade/bancos/regras/nova']", "para": "/contabilidade/bancos/regras/nova", "titulo": "Nova regra bancária" },
+    { "nome": "link: fatura nova → faturas", "de": "/vendas/faturas/nova", "clicar": "main a[href='/vendas/faturas']", "para": "/vendas/faturas", "titulo": "Faturas" },
+    { "nome": "link: plano de contas → contas bancárias", "de": "/contabilidade/plano-de-contas", "clicar": "main a[href='/contabilidade/bancos']", "para": "/contabilidade/bancos", "titulo": "Contas bancárias" },
+    { "nome": "link: lançamento novo → lançamentos", "de": "/contabilidade/lancamentos/novo", "clicar": "main a[href='/contabilidade/lancamentos']", "para": "/contabilidade/lancamentos", "titulo": "Lançamentos manuais" },
+    { "nome": "link: faturas → fatura nova", "de": "/vendas/faturas", "clicar": "main a[href='/vendas/faturas/nova']", "para": "/vendas/faturas/nova", "titulo": "Nova fatura" },
+    {
+      "nome": "formulário: novo contato → ficha do contato",
+      "de": "/contatos/novo",
+      "preencher": [{ "seletor": "main form input[name=name]", "valor": "Smoke navegação {n}" }],
+      "clicar": "main form button[type=submit]",
+      "paraPrefixo": "/contatos/c",
+      "titulo": "Smoke navegação {n}"
+    },
+    {
+      "nome": "formulário: novo item → produtos",
+      "de": "/vendas/produtos/novo",
+      "preencher": [
+        { "seletor": "main form input[name=code]", "valor": "SN{n}" },
+        { "seletor": "main form input[name=name]", "valor": "Item smoke {n}" }
+      ],
+      "clicar": "main form button[type=submit]",
+      "para": "/vendas/produtos",
+      "titulo": "Produtos e serviços"
+    },
+    { "nome": "link: início → Editar painel", "de": "/", "clicar": "main a[href='/painel/personalizar']", "para": "/painel/personalizar", "titulo": "Editar painel" }
+  ]
+}

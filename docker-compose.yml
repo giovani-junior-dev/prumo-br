@@ -1,0 +1,117 @@
+services:
+  db:
+    image: postgres:16
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: prumo
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Defina POSTGRES_PASSWORD no .env}
+      POSTGRES_DB: prumo
+    volumes:
+      - prumo-db:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U prumo -d prumo"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  app:
+    build: .
+    restart: unless-stopped
+    # Todo o .env vai para o contêiner (SMTP_URL, PROXY_CONFIAVEIS, IMAP_URL, PRUMO_DESKTOP...).
+    # Sem o arquivo, o compose sobe do mesmo jeito: required: false.
+    env_file:
+      - path: .env
+        required: false
+    ports:
+      - "${PRUMO_PUBLICAR:-3000}:3000"
+    environment:
+      DATABASE_URL: postgresql://prumo:${POSTGRES_PASSWORD:?Defina POSTGRES_PASSWORD no .env}@db:5432/prumo
+      AUTH_SECRET: ${AUTH_SECRET}
+      AUTH_TRUST_HOST: ${AUTH_TRUST_HOST:-true}
+      # O endereço dos links de e-mail sai do .env (APP_URL) ou da tela Configurações › Servidor.
+      STORAGE_DIR: /app/storage/anexos
+      # PRUMO_CHAVE_ARQUIVO: arquivo da chave dos dados (AES-256-GCM); fica no volume prumo-chave e precisa de cópia fora do servidor.
+      PRUMO_CHAVE_ARQUIVO: /app/storage/chave/chave-dados.key
+      # BACKUP_DIR: pasta dos backups cifrados (prumo-backup-*.prumo) da rotina backup:diario.
+      BACKUP_DIR: /app/backups
+      # PRUMO_CHAVE_DADOS: alternativa em base64 ao arquivo da chave; se definida, vale mais que PRUMO_CHAVE_ARQUIVO.
+      # Reforma tributária: endereço das calculadoras oficiais da Receita (perfil fiscal). O env vale mais
+      # que a tela Configurações › Impostos › Reforma tributária.
+      CALCULADORA_URL: ${CALCULADORA_URL:-}
+      CALCULADORA_SN_URL: ${CALCULADORA_SN_URL:-}
+      # Gerador oficial de DANFSe (perfil fiscal, spec nfse-emissao).
+      DANFSE_URL: ${DANFSE_URL:-}
+    volumes:
+      - prumo-anexos:/app/storage/anexos
+      - prumo-chave:/app/storage/chave
+      - prumo-backups:/app/backups
+    depends_on:
+      db:
+        condition: service_healthy
+
+  # HTTPS com certificado automático (Let's Encrypt para domínio público, interno para *.localhost).
+  # Sobe com: docker compose --profile https up -d — exige DOMINIO no .env.
+  caddy:
+    image: caddy:2.10
+    restart: unless-stopped
+    profiles: ["https"]
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      DOMINIO: ${DOMINIO:?Defina DOMINIO no .env}
+    volumes:
+      - caddy-dados:/data
+      - ./docker/Caddyfile:/etc/caddy/Caddyfile:ro
+    depends_on:
+      - app
+
+  # Calculadoras oficiais da reforma tributária (IBS, CBS e IS), opcional (spec fiscal-reforma).
+  # Sobem com: docker compose --profile fiscal up -d — sem portas publicadas: só o app as alcança.
+  # Em Configurações › Impostos › Reforma tributária, use http://calc-regular:8080/api
+  # e http://calc-simples:8082/api (ou defina CALCULADORA_URL / CALCULADORA_SN_URL no .env).
+  calc-regular:
+    build:
+      context: ./docker/fiscal
+      dockerfile: regular.Dockerfile
+    restart: unless-stopped
+    profiles: ["fiscal"]
+
+  calc-simples:
+    build:
+      context: ./docker/fiscal
+      dockerfile: simples.Dockerfile
+    restart: unless-stopped
+    profiles: ["fiscal"]
+
+  # Gerador oficial de DANFSe (Receita Federal), opcional (spec nfse-emissao).
+  # Sobe com: docker compose --profile fiscal up -d — sem portas publicadas: só o app o alcança.
+  danfse:
+    build:
+      context: https://github.com/ReceitaFederal/calculadora-rtc-gerador-danfse.git#1.0.0
+    restart: unless-stopped
+    profiles: ["fiscal"]
+    environment:
+      SERVER_PORT: 8080
+
+  demo:
+    build: .
+    profiles: ["demo"]
+    entrypoint: ["sh", "-c"]
+    command: ["npm run demo"]
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      DATABASE_URL: postgresql://prumo:${POSTGRES_PASSWORD:?Defina POSTGRES_PASSWORD no .env}@db:5432/prumo
+      AUTH_SECRET: ${AUTH_SECRET}
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  prumo-db:
+  prumo-anexos:
+  prumo-chave:
+  prumo-backups:
+  caddy-dados:

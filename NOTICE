@@ -1,0 +1,25 @@
+Prumo
+
+Este produto usa, como serviços opcionais em contêiner (perfil fiscal do Docker Compose),
+duas calculadoras oficiais da Receita Federal do Brasil, ambas sob licença MIT:
+
+- Calculadora RTC — Regime Regular (IBS, CBS e IS)
+  https://github.com/ReceitaFederal/calculadora-rtc-regime-regular (tag 1.7.2)
+  Copyright (c) 2025 Receita Federal do Brasil
+  Licença MIT: https://github.com/ReceitaFederal/calculadora-rtc-regime-regular/blob/main/LICENSE
+
+- Calculadora RTC — Simples Nacional
+  https://github.com/ReceitaFederal/calculadora-rtc-simples-nacional (tag 1.0.2)
+  Copyright (c) 2025 Receita Federal do Brasil
+  Licença MIT: https://github.com/ReceitaFederal/calculadora-rtc-simples-nacional/blob/main/LICENSE
+
+- Gerador de DANFSe (NFS-e Padrão Nacional)
+  https://github.com/ReceitaFederal/calculadora-rtc-gerador-danfse (tag 1.0.0)
+  Copyright (c) 2025 Receita Federal do Brasil
+  Licença MIT: https://github.com/ReceitaFederal/calculadora-rtc-gerador-danfse/blob/main/LICENSE
+
+Os termos completos da licença MIT de cada projeto estão na imagem do contêiner,
+no arquivo /licencas/, copiados do LICENSE de cada repositório. Serpro é detentora
+dos direitos sobre o código-fonte desenvolvido no âmbito da parceria com a Receita Federal.
+
+Este produto não é endossado nem afiliado à Receita Federal do Brasil ou ao Serpro.

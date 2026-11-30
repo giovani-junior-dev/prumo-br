@@ -1,0 +1,33 @@
+name: CLA
+
+on:
+  issue_comment:
+    types: [created]
+  pull_request_target:
+    types: [opened, closed, synchronize]
+
+permissions:
+  actions: write
+  contents: write
+  pull-requests: write
+  statuses: write
+
+jobs:
+  cla:
+    runs-on: ubuntu-latest
+    if: (github.event.comment.body == 'recheck' || github.event.comment.body == 'Li o CLA e concordo com os termos') || github.event_name == 'pull_request_target'
+    steps:
+      - name: Conferir o aceite do CLA
+        uses: contributor-assistant/github-action@v2.6.1
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          path-to-signatures: assinaturas/cla.json
+          path-to-document: https://github.com/giovani-junior-dev/prumo-br/blob/main/CLA.md
+          branch: cla-assinaturas
+          allowlist: giovani-junior-dev,bot*
+          custom-pr-sign-comment: Li o CLA e concordo com os termos
+          custom-notsigned-prcomment: |
+            Obrigado pela contribuição. Antes da avaliação, leia o [Termo de Cessão de Contribuição (CLA)](https://github.com/giovani-junior-dev/prumo-br/blob/main/CLA.md) e, se concordar, responda neste pull request com o comentário abaixo.
+          custom-allsigned-prcomment: Todos os autores aceitaram o CLA. O pull request segue para a avaliação do mantenedor.
+          lock-pullrequest-aftermerge: true
