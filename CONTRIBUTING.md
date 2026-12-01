@@ -1,12 +1,12 @@
-# Como contribuir com o Prumo
+# Como contribuir com o Prummo
 
-Obrigado pelo interesse. O Prumo é mantido pela **Script7**, e toda mudança passa pela avaliação dela antes de entrar no projeto.
+Obrigado pelo interesse. O Prummo é mantido pela **Script7**, e toda mudança passa pela avaliação dela antes de entrar no projeto.
 
 ## Situação atual: contribuições de código fechadas
 
 Neste momento o repositório **não recebe pull requests nem issues** de fora da equipe. O código é aberto para você usar, estudar e modificar sob a AGPL-3.0, mas as mudanças no projeto principal são feitas pela Script7.
 
-**Quer sugerir algo?** Envie sua ideia, melhoria ou relato de problema pela página de sugestões: <https://prumo.script7.com.br/#sugestao>. A Script7 avalia cada envio; o que for aprovado entra no planejamento do Prumo.
+**Quer sugerir algo?** Envie sua ideia, melhoria ou relato de problema pela página de sugestões: <https://prummobr.com.br/#sugestao>. A Script7 avalia cada envio; o que for aprovado entra no planejamento do Prummo.
 
 **Falha de segurança?** Siga a [política de segurança](SECURITY.md), em privado.
 

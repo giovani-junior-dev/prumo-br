@@ -99,8 +99,8 @@ describe("serviço de instalação — código, hash, uso único e tempo constan
       expect(logSpy).toHaveBeenCalledTimes(2);
       const saida1 = String(logSpy.mock.calls[0]?.[0] ?? "");
       const saida2 = String(logSpy.mock.calls[1]?.[0] ?? "");
-      expect(saida1).toContain("Prumo: primeiro acesso");
-      expect(saida2).toContain("Prumo: primeiro acesso");
+      expect(saida1).toContain("Prummo: primeiro acesso");
+      expect(saida2).toContain("Prummo: primeiro acesso");
       expect(saida1).not.toBe(saida2);
 
       estado.users = 1;

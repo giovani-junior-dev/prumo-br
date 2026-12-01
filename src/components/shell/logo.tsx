@@ -6,7 +6,7 @@ export function Logo({ className = "" }: { className?: string }) {
         <path d="M9 22V10h7.5a4.5 4.5 0 0 1 0 9H13" fill="none" stroke="#fff" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
         <circle cx="22.5" cy="22.5" r="2.2" fill="#79d5bd" />
       </svg>
-      <span className="text-[15px] font-semibold tracking-tight">prumo</span>
+      <span className="text-[15px] font-semibold tracking-tight">prummo</span>
     </span>
   );
 }

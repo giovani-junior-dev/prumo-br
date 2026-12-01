@@ -1,8 +1,8 @@
-# Funcionalidades do Prumo
+# Funcionalidades do Prummo
 
-Lista de funcionalidades e decisões de produto do Prumo.
+Lista de funcionalidades e decisões de produto do Prummo.
 
-**Atualizado em 16/11/2026, depois das specs 01 a 13.** A situação de cada código vem das tarefas concluídas e das entregas aprovadas em cada spec. Na coluna Prumo, "Spec NN: tarefa" diz onde o item foi feito. O comportamento escolhido fica na observação; as escolhas de produto, com a fonte, ficam em "Decisões e premissas", no fim.
+**Atualizado em 16/11/2026, depois das specs 01 a 13.** A situação de cada código vem das tarefas concluídas e das entregas aprovadas em cada spec. Na coluna Prummo, "Spec NN: tarefa" diz onde o item foi feito. O comportamento escolhido fica na observação; as escolhas de produto, com a fonte, ficam em "Decisões e premissas", no fim.
 
 **Situação:**
 - **Tem:** existe e funciona.
@@ -42,7 +42,7 @@ Agora são 195 Tem, 0 Parcial, 0 Falta e 8 N/A. Os 8 N/A não mudaram e têm o m
 
 ## Navegação global
 
-| Código | Ferramenta da referência | Prumo | Situação | Observação |
+| Código | Ferramenta da referência | Prummo | Situação | Observação |
 |---|---|---|---|---|
 | N01 | Menu superior com 7 módulos e submenus | Menu com os mesmos 7 módulos | Tem | |
 | N02 | Criar novo (+): fatura, conta a pagar, contato, orçamento, pedido, lançamento manual | Botão + com os mesmos itens, mais despesa e projeto | Tem | |
@@ -57,7 +57,7 @@ Agora são 195 Tem, 0 Parcial, 0 Falta e 8 N/A. Os 8 N/A não mudaram e têm o m
 
 ## Início
 
-| Código | Ferramenta da referência | Prumo | Situação | Observação |
+| Código | Ferramenta da referência | Prummo | Situação | Observação |
 |---|---|---|---|---|
 | I01 | Cartão por conta bancária (extrato × sistema, "Conciliar N itens") | Igual | Tem | Nome sem prefixo fixo (spec 01) |
 | I02 | Faturas a receber com gráfico de vencimento | Igual | Tem | |
@@ -72,7 +72,7 @@ Agora são 195 Tem, 0 Parcial, 0 Falta e 8 N/A. Os 8 N/A não mudaram e têm o m
 
 ## Vendas
 
-| Código | Ferramenta da referência | Prumo | Situação | Observação |
+| Código | Ferramenta da referência | Prummo | Situação | Observação |
 |---|---|---|---|---|
 | V01 | Visão geral de vendas (totais por status, dinheiro a entrar, quem mais deve, orçamentos) | Igual, mais horas a faturar | Tem | |
 | V02 | Visão geral: despesas faturáveis | Spec 07: Despesas faturáveis; spec 13: repasse e filtro de cliente | Tem | Repasse não é cobrado duas vezes ao copiar a fatura (ver CP18). O filtro de cliente lista todo contato com despesa faturável em aberto, marcado ou não como cliente (spec 13, Z9) |
@@ -113,7 +113,7 @@ Agora são 195 Tem, 0 Parcial, 0 Falta e 8 N/A. Os 8 N/A não mudaram e têm o m
 
 ## Compras
 
-| Código | Ferramenta da referência | Prumo | Situação | Observação |
+| Código | Ferramenta da referência | Prummo | Situação | Observação |
 |---|---|---|---|---|
 | CP01 | Visão geral de compras (por status, próximos vencimentos, pedidos) | Igual | Tem | |
 | CP02 | Contas a pagar: abas, período, tipo de data, totais | Igual | Tem | |
@@ -136,9 +136,9 @@ Agora são 195 Tem, 0 Parcial, 0 Falta e 8 N/A. Os 8 N/A não mudaram e têm o m
 
 ## Relatórios
 
-A referência tem cerca de 60 relatórios em 6 grupos, além de relatórios personalizados (rascunho, publicado, arquivado). O Prumo tem 7.
+A referência tem cerca de 60 relatórios em 6 grupos, além de relatórios personalizados (rascunho, publicado, arquivado). O Prummo tem 7.
 
-| Código | Ferramenta da referência | Prumo | Situação | Observação |
+| Código | Ferramenta da referência | Prummo | Situação | Observação |
 |---|---|---|---|---|
 | R01 | Lista com busca, favoritos e descrições | Igual | Tem | Seções recolhem e lembram o estado (specs 01 e 11) |
 | R02 | DRE com comparação | Igual | Tem | |
@@ -166,7 +166,7 @@ A referência tem cerca de 60 relatórios em 6 grupos, além de relatórios pers
 
 ## Contabilidade
 
-| Código | Ferramenta da referência | Prumo | Situação | Observação |
+| Código | Ferramenta da referência | Prummo | Situação | Observação |
 |---|---|---|---|---|
 | C01 | Contas bancárias com gráfico e "Conciliar N" | Igual | Tem | |
 | C02 | Adicionar conta bancária | Existe (só ADMIN); spec 13: sem limite | Tem | Da décima conta em diante o código ganha um nível (1.1.09.01, 1.1.09.02…), sem limite e sem mudar as existentes |
@@ -202,7 +202,7 @@ A referência tem cerca de 60 relatórios em 6 grupos, além de relatórios pers
 
 ## Contatos
 
-| Código | Ferramenta da referência | Prumo | Situação | Observação |
+| Código | Ferramenta da referência | Prummo | Situação | Observação |
 |---|---|---|---|---|
 | K01 | Abas Todos, Clientes, Fornecedores, Arquivados | Igual | Tem | |
 | K02 | Busca, "Você deve" e "Devem a você" | Igual | Tem | |
@@ -218,7 +218,7 @@ A referência tem cerca de 60 relatórios em 6 grupos, além de relatórios pers
 
 ## Projetos
 
-| Código | Ferramenta da referência | Prumo | Situação | Observação |
+| Código | Ferramenta da referência | Prummo | Situação | Observação |
 |---|---|---|---|---|
 | P01 | Lista com abas Rascunho, Em andamento, Encerrados | Igual | Tem | "Todos os projetos (N)" clicável (spec 01) |
 | P02 | Novo projeto | Existe | Tem | |
@@ -236,7 +236,7 @@ A referência tem cerca de 60 relatórios em 6 grupos, além de relatórios pers
 
 ## Configurações
 
-| Código | Ferramenta da referência | Prumo | Situação | Observação |
+| Código | Ferramenta da referência | Prummo | Situação | Observação |
 |---|---|---|---|---|
 | S01 | Dados da empresa | Spec 03: Logo | Tem | |
 | S02 | Usuários e permissões | Spec 03: Convite e redefinição | Tem | |

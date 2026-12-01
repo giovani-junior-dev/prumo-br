@@ -1,6 +1,6 @@
-# Guia de instalação do Prumo
+# Guia de instalação do Prummo
 
-Este guia cobre a instalação do Prumo em produção ou uso local, com **Docker (PostgreSQL)** ou **npm (SQLite ou PostgreSQL)**, o primeiro acesso e a operação do dia a dia.
+Este guia cobre a instalação do Prummo em produção ou uso local, com **Docker (PostgreSQL)** ou **npm (SQLite ou PostgreSQL)**, o primeiro acesso e a operação do dia a dia.
 
 ## Requisitos
 
@@ -32,7 +32,7 @@ Este guia cobre a instalação do Prumo em produção ou uso local, com **Docker
    docker compose logs app
    ```
 
-   Procure o bloco `====== Prumo: primeiro acesso ======` e anote o código no formato `XXXX-XXXX-XXXX`.
+   Procure o bloco `====== Prummo: primeiro acesso ======` e anote o código no formato `XXXX-XXXX-XXXX`.
 
 5. Abra `http://localhost:3000/instalar` (ou o endereço configurado em `APP_URL`) no navegador e conclua o primeiro acesso.
 
@@ -62,11 +62,11 @@ Este guia cobre a instalação do Prumo em produção ou uso local, com **Docker
    npm start
    ```
 
-   O código de instalação aparecerá no terminal dentro do bloco `====== Prumo: primeiro acesso ======`.
+   O código de instalação aparecerá no terminal dentro do bloco `====== Prummo: primeiro acesso ======`.
 
 5. Abra `http://localhost:3000/instalar` no navegador e conclua o primeiro acesso.
 
-> **Janela de desktop (opcional):** `npm run desktop` abre o Prumo numa janela Electron local e dispensa o código de instalação no `/instalar` (`PRUMO_DESKTOP=1`).
+> **Janela de desktop (opcional):** `npm run desktop` abre o Prummo numa janela Electron local e dispensa o código de instalação no `/instalar` (`PRUMO_DESKTOP=1`).
 
 ## Primeiro acesso
 
@@ -85,7 +85,7 @@ Depois de concluir o primeiro acesso, o administrador cadastra os demais usuári
 
 ## Demonstração
 
-Por padrão, o Prumo nasce vazio, sem empresa fictícia nem usuários pré-criados. Se quiser carregar a empresa fictícia **Aurora** para testar ou demonstrar o sistema:
+Por padrão, o Prummo nasce vazio, sem empresa fictícia nem usuários pré-criados. Se quiser carregar a empresa fictícia **Aurora** para testar ou demonstrar o sistema:
 
 - **Com npm** (banco vazio):
 

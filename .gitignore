@@ -13,6 +13,9 @@ shots
 next-env.d.ts
 *.tsbuildinfo
 
+# vídeos/traces de e2e (specs/<slug>/runs/)
+*.webm
+
 # segredos locais
 .env
 .env.local
