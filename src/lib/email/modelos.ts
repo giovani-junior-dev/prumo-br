@@ -65,7 +65,7 @@ export const MODELOS_PADRAO: Record<ChaveModelo, Modelo> = {
     body: "Olá, {contato}.\n\nRealizamos o pagamento de {valor} referente a {numero}.\nComprovante em {link}.\n\n{empresa}",
   },
   INVITE: {
-    subject: "Convite para acessar o Prumo · {empresa}",
+    subject: "Convite para acessar o Prummo · {empresa}",
     body: "Olá, {contato}.\n\nVocê foi convidado para acessar o sistema financeiro da {empresa}.\nPara entrar, use o endereço {link}.\n\n{empresa}",
   },
   REPORT: {

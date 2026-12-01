@@ -252,7 +252,7 @@ export async function enviarTeste(para: string, opts: { enviador?: EnviadorEmail
       from,
       replyTo,
       to: para,
-      subject: "Teste de envio do Prumo",
+      subject: "Teste de envio do Prummo",
       text: `Esta é uma mensagem de teste enviada em ${quando}. Se ela chegou, o envio de e-mails está funcionando.`,
       html: `<p>Esta é uma mensagem de teste enviada em ${quando}.</p><p>Se ela chegou, o envio de e-mails está funcionando.</p>`,
     });

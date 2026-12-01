@@ -1,8 +1,10 @@
-# Prumo
+# Prummo
 
 Sistema financeiro e contábil para pequena empresa brasileira: vendas (faturas, orçamentos, notas de crédito, produtos), compras (contas a pagar, pedidos, despesas e reembolsos), contatos, contas bancárias com conciliação e importação de extrato, plano de contas, lançamentos manuais, relatórios (DRE, balanço, balancete, vencidos, razão, fluxo de caixa) e projetos com apontamento de horas.
 
 Interface em português do Brasil, valores em reais (`R$ 1.234,56`) e datas `dd/mm/aaaa`.
+
+Site: <https://prummobr.com.br>
 
 ## Principais módulos
 
@@ -32,6 +34,8 @@ A lista detalhada de funcionalidades e decisões de produto está em [docs/funci
 - Vitest para a lógica pura (`npm test`) e para a integração com banco SQLite de teste (`npm run test:int`); smoke com Chrome (`npm run smoke`)
 
 ## Instalar e rodar
+
+**Nunca mexeu com servidor?** Siga o guia para iniciantes, com cada comando para copiar e colar: <https://prummobr.com.br/instalacao/>. Prefere que a Script7 instale para você? Peça um orçamento em <https://prummobr.com.br/contratar/>.
 
 O sistema nasce vazio, sem empresa nem usuários pré-cadastrados: no primeiro acesso você cria a sua empresa e o administrador em `/instalar`. Veja o passo a passo completo (requisitos, atualização, backup e recuperação de acesso) em [docs/instalacao.md](docs/instalacao.md).
 
@@ -289,7 +293,7 @@ tests/                    testes Vitest
 
 ## Contribuir
 
-Neste momento o Prumo não recebe pull requests nem issues de fora da equipe. Ideias, melhorias e relatos de problema vão pela página de sugestões, <https://prumo.script7.com.br/#sugestao>, e passam pela avaliação da Script7 antes de entrar no projeto.
+Neste momento o Prummo não recebe pull requests nem issues de fora da equipe. Ideias, melhorias e relatos de problema vão pela página de sugestões, <https://prummobr.com.br/#sugestao>, e passam pela avaliação da Script7 antes de entrar no projeto.
 
 Quando as contribuições abrirem, cada pull request exige o aceite do [Termo de Cessão de Contribuição (CLA)](CLA.md) e a aprovação do mantenedor. Detalhes em [CONTRIBUTING.md](CONTRIBUTING.md).
 

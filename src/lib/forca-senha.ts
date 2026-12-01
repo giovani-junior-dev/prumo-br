@@ -7,7 +7,7 @@ const COMUM = "Essa senha é muito comum. Escolha outra.";
 const CONTEXTO = "A senha não pode conter o seu e-mail nem o nome da empresa.";
 
 export const PALAVRAS_COMUNS = [
-  "senha", "password", "admin", "administrador", "brasil", "prumo", "qwerty", "iloveyou", "teamo",
+  "senha", "password", "admin", "administrador", "brasil", "prumo", "prummo", "qwerty", "iloveyou", "teamo",
   "flamengo", "corinthians", "palmeiras", "saopaulo", "vasco", "gremio", "cruzeiro", "mudar", "trocar",
   "mudarsenha", "bemvindo", "welcome", "abc", "abcd", "empresa", "financeiro", "contabil", "letmein",
   "dragon", "monkey", "master",

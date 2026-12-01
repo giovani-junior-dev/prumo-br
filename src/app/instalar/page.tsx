@@ -18,7 +18,7 @@ export default async function InstalarPage() {
         <Logo className="text-white" />
         <div className="mt-auto max-w-lg">
           <h1 className="text-3xl font-semibold leading-tight">As contas da empresa em ordem, do extrato ao balanço.</h1>
-          <p className="mt-4 text-white/75">Configure sua empresa e crie o primeiro acesso de administrador para começar a usar o Prumo.</p>
+          <p className="mt-4 text-white/75">Configure sua empresa e crie o primeiro acesso de administrador para começar a usar o Prummo.</p>
         </div>
         <div className="pointer-events-none absolute -right-24 -top-24 size-96 rounded-full bg-brand-500/20 blur-3xl" />
       </section>
