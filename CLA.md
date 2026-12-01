@@ -1,8 +1,8 @@
-# Termo de Cessão de Contribuição (CLA) do Prumo
+# Termo de Cessão de Contribuição (CLA) do Prummo
 
 Versão 1.0, de 30/11/2026.
 
-O Prumo é mantido pela **Script7** (contato@script7.com.br). Para que uma contribuição sua entre no projeto, você precisa aceitar este termo uma única vez. Ele vale para tudo o que você enviar ao Prumo daqui em diante: código, documentação, testes, imagens, traduções, ideias e sugestões.
+O Prummo é mantido pela **Script7** (contato@script7.com.br). Para que uma contribuição sua entre no projeto, você precisa aceitar este termo uma única vez. Ele vale para tudo o que você enviar ao Prummo daqui em diante: código, documentação, testes, imagens, traduções, ideias e sugestões.
 
 ## 1. O que você declara
 
@@ -14,13 +14,13 @@ O Prumo é mantido pela **Script7** (contato@script7.com.br). Para que uma contr
 ## 2. O que você concede à Script7
 
 1. **Licença de direitos autorais:** você concede à Script7 uma licença perpétua, mundial, gratuita, irrevogável e não exclusiva para usar, copiar, modificar, publicar, distribuir, sublicenciar e relicenciar a contribuição, inclusive sob licenças diferentes da AGPL-3.0.
-2. **Licença de patentes:** se a contribuição usa alguma patente sua, você concede à Script7 e a quem recebe o Prumo uma licença perpétua, mundial, gratuita e irrevogável dessa patente, só na medida necessária para usar a contribuição.
+2. **Licença de patentes:** se a contribuição usa alguma patente sua, você concede à Script7 e a quem recebe o Prummo uma licença perpétua, mundial, gratuita e irrevogável dessa patente, só na medida necessária para usar a contribuição.
 3. Você continua dono da sua contribuição e pode usá-la como quiser.
 
 ## 3. O que a Script7 não promete
 
 1. A Script7 não é obrigada a aceitar, usar ou manter nenhuma contribuição.
-2. Toda contribuição passa pela avaliação da Script7 e só entra no Prumo depois de aprovada por ela.
+2. Toda contribuição passa pela avaliação da Script7 e só entra no Prummo depois de aprovada por ela.
 3. Não há pagamento nem outra compensação pela contribuição, salvo acordo escrito à parte.
 4. A contribuição é enviada "no estado em que se encontra", sem garantias.
 

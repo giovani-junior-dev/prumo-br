@@ -49,7 +49,7 @@ export function urlBaseInstalacao(env: Record<string, string | undefined> = proc
 export function formatarBlocoCodigo(codigo: string, env: Record<string, string | undefined> = process.env): string {
   const base = urlBaseInstalacao(env);
   return [
-    "====== Prumo: primeiro acesso ======",
+    "====== Prummo: primeiro acesso ======",
     `Abra ${base}/instalar e use o código: ${codigo}`,
     "(npm run instalacao:codigo mostra um código novo)",
     "====================================",

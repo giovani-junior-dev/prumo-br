@@ -7,7 +7,7 @@ import "./globals.css";
 const inter = Inter({ subsets: ["latin"], display: "swap", variable: "--font-inter" });
 
 export const metadata: Metadata = {
-  title: { default: "Prumo Financeiro", template: "%s · Prumo Financeiro" },
+  title: { default: "Prummo Financeiro", template: "%s · Prummo Financeiro" },
   description: "Gestão financeira e contábil interna",
 };
 
